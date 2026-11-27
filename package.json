@@ -1,0 +1,9 @@
+{
+  "name": "figma-quick-renamer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Figma plugin for fast sequential click-to-rename and batch renaming",
+  "scripts": {
+    "test": "node --test"
+  }
+}

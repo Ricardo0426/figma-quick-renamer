@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>快速序号改名</title>
+  <style>
+    :root {
+      --bg: var(--figma-color-bg, #ffffff);
+      --bg-secondary: var(--figma-color-bg-secondary, #f5f5f5);
+      --bg-hover: var(--figma-color-bg-hover, #ececec);
+      --bg-brand: var(--figma-color-bg-brand, #0d99ff);
+      --bg-brand-hover: var(--figma-color-bg-brand-hover, #007be5);
+      --text: var(--figma-color-text, #1e1e1e);
+      --text-secondary: var(--figma-color-text-secondary, #666666);
+      --text-onbrand: var(--figma-color-text-onbrand, #ffffff);
+      --border: var(--figma-color-border, #e5e5e5);
+      --success: var(--figma-color-text-success, #14ae5c);
+      --warning: var(--figma-color-text-warning, #f2994a);
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 10px 12px 12px;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--text);
+      background: var(--bg);
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Mode Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      border-radius: var(--radius);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 6px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Hero Preview */
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .hero-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-name {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .listen-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text);
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--text-secondary);
+    }
+
+    .status-dot.active {
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(20, 174, 92, 0.18);
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--bg-brand);
+      border-color: var(--bg-brand);
+      color: var(--text-onbrand);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--bg-brand-hover);
+      border-color: var(--bg-brand-hover);
+    }
+
+    .btn-full {
+      width: 100%;
+      text-align: center;
+      padding: 7px 10px;
+    }
+
+    /* Form Grid */
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      height: 28px;
+      padding: 0 7px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 11px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .input:focus,
+    .select:focus {
+      border-color: var(--bg-brand);
+    }
+
+    .checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 11px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      margin: 0;
+      accent-color: var(--bg-brand);
+      cursor: pointer;
+    }
+
+    /* Batch Preview */
+    .preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 8px;
+      max-height: 112px;
+      overflow-y: auto;
+    }
+
+    .preview-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .preview-old {
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preview-arrow {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .preview-new {
+      color: var(--text);
+      font-weight: 600;
+      flex-shrink: 0;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .muted-empty {
+      color: var(--text-secondary);
+      font-size: 11px;
+      text-align: center;
+      padding: 8px 4px;
+    }
+
+    /* Status Notice */
+    .notice {
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .notice.success {
+      color: var(--success);
+    }
+
+    .notice.warn {
+      color: var(--warning);
+    }
+
+    /* Footer & History */
+    .footer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .history-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-secondary);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 82px;
+      overflow-y: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="stack">
+    <!-- Mode Tabs -->
+    <div class="tabs" role="tablist">
+      <button id="tab-click" class="tab-btn active" type="button">点选改名</button>
+      <button id="tab-batch" class="tab-btn" type="button">批量改名</button>
+    </div>
+
+    <!-- Hero Preview Card -->
+    <div class="card">
+      <div class="hero-top">
+        <span class="hero-label">下一个名称</span>
+        <span id="selection-summary" class="hero-label">已选 0 项</span>
+      </div>
+
+      <div class="hero-preview-row">
+        <div id="next-preview" class="hero-name">1</div>
+        <div class="stepper">
+          <button id="btn-dec" class="icon-btn" type="button" title="序号减 1">-</button>
+          <button id="btn-inc" class="icon-btn" type="button" title="序号加 1">+</button>
+        </div>
+      </div>
+
+      <div id="click-controls" class="listen-row">
+        <div class="status-pill">
+          <span id="listen-dot" class="status-dot active"></span>
+          <span id="listen-text">监听中 · 点击组件即改名</span>
+        </div>
+        <button id="btn-toggle-listen" class="btn" type="button">暂停监听</button>
+      </div>
+
+      <button id="btn-rename-single" class="btn btn-primary btn-full hidden" type="button">
+        改名当前选中项
+      </button>
+    </div>
+
+    <!-- Naming Rules -->
+    <div class="card">
+      <div class="section-title">命名规则</div>
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="input-prefix">前缀</label>
+          <input id="input-prefix" class="input" type="text" placeholder="如 Item-" />
+        </div>
+        <div class="field">
+          <label for="input-suffix">后缀</label>
+          <input id="input-suffix" class="input" type="text" placeholder="如 _active" />
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="input-start">起始</label>
+          <input id="input-start" class="input" type="number" step="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="input-step">步长</label>
+          <input id="input-step" class="input" type="number" step="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="select-pad">补零</label>
+          <select id="select-pad" class="select">
+            <option value="0">不补零</option>
+            <option value="2">2位 (01)</option>
+            <option value="3">3位 (001)</option>
+            <option value="4">4位 (0001)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="checkbox-list">
+        <label id="wrap-skip-renamed" class="checkbox-row">
+          <input id="check-skip-renamed" type="checkbox" checked />
+          <span>跳过本轮已改名图层（防重复覆盖）</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="check-only-components" type="checkbox" />
+          <span>仅改名组件 / 实例（忽略普通形状）</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Batch Mode Panel -->
+    <div id="batch-panel" class="card hidden">
+      <div class="section-title">批量改名排序</div>
+      <div class="field">
+        <label for="select-sort">排序方式</label>
+        <select id="select-sort" class="select">
+          <option value="visual-row">从左到右・从上到下</option>
+          <option value="visual-col">从上到下・从左到右</option>
+          <option value="selection">按点选顺序</option>
+          <option value="layer-asc">按图层面板顺序 (上→下)</option>
+          <option value="layer-desc">按图层面板顺序 (下→上)</option>
+        </select>
+      </div>
+
+      <div id="batch-preview-list" class="preview-list">
+        <div class="muted-empty">请在画布中框选多个组件或图层</div>
+      </div>
+
+      <button id="btn-batch-run" class="btn btn-primary btn-full" type="button" disabled>
+        立即批量改名 (0)
+      </button>
+    </div>
+
+    <!-- Status Banner -->
+    <div id="notice-banner" class="notice">就绪：点击第 1 个组件将命名为 1</div>
+
+    <!-- Footer Controls -->
+    <div class="footer-actions">
+      <button id="btn-undo" class="btn" type="button" disabled>撤回上一步</button>
+      <button id="btn-reset" class="btn" type="button">重置计数</button>
+    </div>
+
+    <!-- Recent History -->
+    <div class="history-box">
+      <div class="history-header">
+        <span>最近改名记录</span>
+        <span id="history-count">0 条</span>
+      </div>
+      <div id="history-list" class="history-list">
+        <div class="muted-empty">暂无改名记录</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var els = {
+        tabClick: document.getElementById('tab-click'),
+        tabBatch: document.getElementById('tab-batch'),
+        selectionSummary: document.getElementById('selection-summary'),
+        nextPreview: document.getElementById('next-preview'),
+        btnDec: document.getElementById('btn-dec'),
+        btnInc: document.getElementById('btn-inc'),
+        clickControls: document.getElementById('click-controls'),
+        listenDot: document.getElementById('listen-dot'),
+        listenText: document.getElementById('listen-text'),
+        btnToggleListen: document.getElementById('btn-toggle-listen'),
+        btnRenameSingle: document.getElementById('btn-rename-single'),
+        inputPrefix: document.getElementById('input-prefix'),
+        inputSuffix: document.getElementById('input-suffix'),
+        inputStart: document.getElementById('input-start'),
+        inputStep: document.getElementById('input-step'),
+        selectPad: document.getElementById('select-pad'),
+        wrapSkipRenamed: document.getElementById('wrap-skip-renamed'),
+        checkSkipRenamed: document.getElementById('check-skip-renamed'),
+        checkOnlyComponents: document.getElementById('check-only-components'),
+        batchPanel: document.getElementById('batch-panel'),
+        selectSort: document.getElementById('select-sort'),
+        batchPreviewList: document.getElementById('batch-preview-list'),
+        btnBatchRun: document.getElementById('btn-batch-run'),
+        noticeBanner: document.getElementById('notice-banner'),
+        btnUndo: document.getElementById('btn-undo'),
+        btnReset: document.getElementById('btn-reset'),
+        historyCount: document.getElementById('history-count'),
+        historyList: document.getElementById('history-list')
+      };
+
+      function post(type, extra) {
+        var msg = Object.assign({ type: type }, extra || {});
+        parent.postMessage({ pluginMessage: msg }, '*');
+      }
+
+      function emitConfigPatch() {
+        var startVal = parseInt(els.inputStart.value, 10);
+        var stepVal = parseInt(els.inputStep.value, 10);
+        var padVal = parseInt(els.selectPad.value, 10);
+        var patch = {
+          prefix: els.inputPrefix.value,
+          suffix: els.inputSuffix.value,
+          padLength: isNaN(padVal) ? 0 : padVal,
+          skipRenamed: Boolean(els.checkSkipRenamed.checked),
+          onlyComponents: Boolean(els.checkOnlyComponents.checked),
+          sortMode: els.selectSort.value
+        };
+        if (!isNaN(startVal)) {
+          patch.start = startVal;
+        }
+        if (!isNaN(stepVal) && stepVal !== 0) {
+          patch.step = stepVal;
+        }
+        post('update-config', { config: patch });
+      }
+
+      function setFieldIfUnfocused(el, value) {
+        if (document.activeElement !== el) {
+          el.value = value;
+        }
+      }
+
+      function renderPreviewRow(oldText, newText) {
+        var row = document.createElement('div');
+        row.className = 'preview-item';
+
+        var oldSpan = document.createElement('span');
+        oldSpan.className = 'preview-old';
+        oldSpan.textContent = oldText;
+
+        var arrowSpan = document.createElement('span');
+        arrowSpan.className = 'preview-arrow';
+        arrowSpan.textContent = '→';
+
+        var newSpan = document.createElement('span');
+        newSpan.className = 'preview-new';
+        newSpan.textContent = newText;
+
+        row.appendChild(oldSpan);
+        row.appendChild(arrowSpan);
+        row.appendChild(newSpan);
+        return row;
+      }
+
+      function renderState(s) {
+        var isClick = s.mode === 'click';
+        els.tabClick.classList.toggle('active', isClick);
+        els.tabBatch.classList.toggle('active', !isClick);
+        els.clickControls.classList.toggle('hidden', !isClick);
+        els.wrapSkipRenamed.classList.toggle('hidden', !isClick);
+        els.batchPanel.classList.toggle('hidden', isClick);
+
+        els.nextPreview.textContent = s.nextPreview;
+        els.selectionSummary.textContent =
+          s.config.onlyComponents && s.selectedCount !== s.eligibleCount
+            ? '已选 ' + s.selectedCount + '（符合 ' + s.eligibleCount + '）'
+            : '已选 ' + s.selectedCount + ' 项';
+
+        els.listenDot.classList.toggle('active', Boolean(s.listening));
+        els.listenText.textContent = s.listening
+          ? '监听中 · 点击组件即改名'
+          : '已暂停 · 点击不改名';
+        els.btnToggleListen.textContent = s.listening ? '暂停监听' : '开始监听';
+
+        // Contextual single-node quick rename button in Click Mode
+        var showQuickSingle =
+          isClick &&
+          s.singleSelectedNode &&
+          s.singleSelectedNode.isEligible &&
+          !s.singleAlreadyRenamed;
+        if (showQuickSingle) {
+          els.btnRenameSingle.classList.remove('hidden');
+          els.btnRenameSingle.textContent =
+            '改名当前选中项 (' + s.singleSelectedNode.name + ' → ' + s.nextPreview + ')';
+        } else {
+          els.btnRenameSingle.classList.add('hidden');
+        }
+
+        // Sync form inputs without interrupting active typing
+        setFieldIfUnfocused(els.inputPrefix, s.config.prefix);
+        setFieldIfUnfocused(els.inputSuffix, s.config.suffix);
+        setFieldIfUnfocused(els.inputStart, String(s.config.start));
+        setFieldIfUnfocused(els.inputStep, String(s.config.step));
+        setFieldIfUnfocused(els.selectPad, String(s.config.padLength));
+        setFieldIfUnfocused(els.selectSort, s.config.sortMode);
+        els.checkSkipRenamed.checked = Boolean(s.config.skipRenamed);
+        els.checkOnlyComponents.checked = Boolean(s.config.onlyComponents);
+
+        // Batch preview
+        els.batchPreviewList.innerHTML = '';
+        if (s.batchPreview && s.batchPreview.length > 0) {
+          for (var i = 0; i < s.batchPreview.length; i += 1) {
+            var item = s.batchPreview[i];
+            els.batchPreviewList.appendChild(
+              renderPreviewRow(item.oldName, item.newName)
+            );
+          }
+          if (s.eligibleCount > s.batchPreview.length) {
+            var more = document.createElement('div');
+            more.className = 'muted-empty';
+            more.textContent =
+              '还有 ' + (s.eligibleCount - s.batchPreview.length) + ' 项未展开…';
+            els.batchPreviewList.appendChild(more);
+          }
+        } else {
+          var emptyBatch = document.createElement('div');
+          emptyBatch.className = 'muted-empty';
+          emptyBatch.textContent =
+            s.selectedCount > 0 && s.eligibleCount === 0
+              ? '当前选中项中没有符合条件的组件 / 实例'
+              : '请在画布中框选多个组件或图层';
+          els.batchPreviewList.appendChild(emptyBatch);
+        }
+
+        els.btnBatchRun.disabled = s.eligibleCount === 0;
+        els.btnBatchRun.textContent = '立即批量改名 (' + s.eligibleCount + ')';
+
+        // Notice banner
+        els.noticeBanner.className = 'notice';
+        if (s.lastNotice && s.lastNotice.type) {
+          els.noticeBanner.classList.add(s.lastNotice.type);
+          els.noticeBanner.textContent = s.lastNotice.text;
+        }
+
+        // Undo & Reset
+        els.btnUndo.disabled = s.historyCount === 0;
+
+        // Recent log
+        els.historyList.innerHTML = '';
+        var logs = Array.isArray(s.recentLog) ? s.recentLog : [];
+        els.historyCount.textContent = logs.length + ' 条';
+        if (logs.length === 0) {
+          var emptyLog = document.createElement('div');
+          emptyLog.className = 'muted-empty';
+          emptyLog.textContent = '暂无改名记录';
+          els.historyList.appendChild(emptyLog);
+        } else {
+          for (var j = 0; j < logs.length; j += 1) {
+            els.historyList.appendChild(
+              renderPreviewRow(logs[j].oldName, logs[j].newName)
+            );
+          }
+        }
+      }
+
+      // Wire events
+      els.tabClick.addEventListener('click', function () {
+        post('set-mode', { mode: 'click' });
+      });
+      els.tabBatch.addEventListener('click', function () {
+        post('set-mode', { mode: 'batch' });
+      });
+      els.btnDec.addEventListener('click', function () {
+        post('step-current-index', { delta: -1 });
+      });
+      els.btnInc.addEventListener('click', function () {
+        post('step-current-index', { delta: 1 });
+      });
+      els.btnToggleListen.addEventListener('click', function () {
+        post('toggle-listening');
+      });
+      els.btnRenameSingle.addEventListener('click', function () {
+        post('rename-current-single');
+      });
+      els.btnBatchRun.addEventListener('click', function () {
+        post('batch-rename');
+      });
+      els.btnUndo.addEventListener('click', function () {
+        post('undo-last');
+      });
+      els.btnReset.addEventListener('click', function () {
+        post('reset-session');
+      });
+
+      [els.inputPrefix, els.inputSuffix, els.inputStart, els.inputStep].forEach(
+        function (el) {
+          el.addEventListener('input', emitConfigPatch);
+        }
+      );
+      [
+        els.selectPad,
+        els.checkSkipRenamed,
+        els.checkOnlyComponents,
+        els.selectSort
+      ].forEach(function (el) {
+        el.addEventListener('change', emitConfigPatch);
+      });
+
+      window.onmessage = function (event) {
+        var msg = event && event.data ? event.data.pluginMessage : null;
+        if (msg && msg.type === 'state-update' && msg.payload) {
+          renderState(msg.payload);
+        }
+      };
+
+      post('ui-ready');
+    })();
+  </script>
+</body>
+</html>
