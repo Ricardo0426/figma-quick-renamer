@@ -1,6 +1,12 @@
-# 快速序号改名 (Figma Quick Renamer)
+# Figma 快速序号改名 (Quick Renamer)
 
 一个零依赖的本地 Figma 插件，用于给选中的组件或图层按顺序快速改名。
+
+## 界面预览
+
+| 点选改名（浅色主题） | 批量改名（浅色主题） | 深色主题适配（Figma Dark） |
+| :---: | :---: | :---: |
+| ![点选改名模式](docs/screenshots/click-mode.png) | ![批量改名模式](docs/screenshots/batch-mode.png) | ![深色主题适配](docs/screenshots/dark-mode.png) |
 
 ## 核心功能
 
