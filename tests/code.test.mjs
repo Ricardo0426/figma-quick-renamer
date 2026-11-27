@@ -11,6 +11,7 @@ const {
   DEFAULT_CONFIG,
   sanitizeConfig,
   formatName,
+  formatNotice,
   isComponentLike,
   sortNodes,
   computeClickRenameTargets
@@ -31,7 +32,7 @@ test('formatName handles sequential numbers, padding, prefix/suffix, and negativ
   assert.equal(formatName(-12, { prefix: 'Item-', padLength: 3 }), 'Item--012');
 });
 
-test('sanitizeConfig falls back cleanly on invalid values and zero step', () => {
+test('sanitizeConfig falls back cleanly on invalid values, zero step, and lang', () => {
   const cfg = sanitizeConfig({
     prefix: 123,
     suffix: null,
@@ -40,7 +41,8 @@ test('sanitizeConfig falls back cleanly on invalid values and zero step', () => 
     padLength: 99,
     skipRenamed: 'yes',
     onlyComponents: 'no',
-    sortMode: 'unknown'
+    sortMode: 'unknown',
+    lang: 'fr'
   });
 
   assert.deepEqual(cfg, {
@@ -51,8 +53,74 @@ test('sanitizeConfig falls back cleanly on invalid values and zero step', () => 
     padLength: 8,
     skipRenamed: true,
     onlyComponents: false,
-    sortMode: 'visual-row'
+    sortMode: 'visual-row',
+    lang: 'zh'
   });
+
+  assert.equal(sanitizeConfig({ lang: 'en' }).lang, 'en');
+  assert.equal(sanitizeConfig({}).lang, 'zh');
+});
+
+test('formatNotice renders Chinese and English messages cleanly', () => {
+  assert.equal(
+    formatNotice('zh', { key: 'ready', params: { name: '1' } }),
+    '就绪：点击第 1 个组件将命名为 1'
+  );
+  assert.equal(
+    formatNotice('en', { key: 'ready', params: { name: '1' } }),
+    'Ready: click your 1st layer to rename it to 1'
+  );
+  assert.equal(
+    formatNotice('zh', { key: 'renamed', params: { oldName: 'Card', newName: '2' } }),
+    '已改名：「Card」→「2」'
+  );
+  assert.equal(
+    formatNotice('en', { key: 'renamed', params: { oldName: 'Card', newName: '2' } }),
+    'Renamed: "Card" → "2"'
+  );
+  assert.equal(
+    formatNotice('zh', {
+      key: 'skip-already-renamed',
+      params: { name: '2', existingName: '2' }
+    }),
+    '已跳过「2」：本轮已改名为 2'
+  );
+  assert.equal(
+    formatNotice('en', {
+      key: 'skip-already-renamed',
+      params: { name: '2', existingName: '2' }
+    }),
+    'Skipped "2": already renamed to 2'
+  );
+  assert.equal(
+    formatNotice('en', { key: 'batch-done', params: { count: 1 } }),
+    'Batch renamed 1 layer'
+  );
+  assert.equal(
+    formatNotice('en', { key: 'batch-done', params: { count: 4 } }),
+    'Batch renamed 4 layers'
+  );
+  assert.equal(
+    formatNotice('zh', { key: 'undo-done', params: { count: 2, nextName: '01' } }),
+    '已撤回上一步（恢复 2 个图层，下一个序号为 01）'
+  );
+  assert.equal(
+    formatNotice('en', { key: 'undo-done', params: { count: 2, nextName: '01' } }),
+    'Undid last rename (restored 2, next: 01)'
+  );
+  assert.equal(
+    formatNotice('zh', { key: 'reset-done', params: { nextName: '1' } }),
+    '已重置计数为 1'
+  );
+  assert.equal(
+    formatNotice('en', { key: 'reset-done', params: { nextName: '1' } }),
+    'Counter reset to 1'
+  );
+  assert.equal(formatNotice('zh', { key: 'lang-changed' }), '已切换界面语言为简体中文');
+  assert.equal(
+    formatNotice('en', { key: 'lang-changed' }),
+    'Switched interface language to English'
+  );
 });
 
 test('isComponentLike identifies COMPONENT, COMPONENT_SET, and INSTANCE', () => {
@@ -70,7 +138,6 @@ test('computeClickRenameTargets handles click-to-rename state transitions', () =
   const compB = { id: 'b', name: 'Comp B', type: 'INSTANCE' };
   const frameC = { id: 'c', name: 'Frame C', type: 'FRAME' };
 
-  // 1. Single newly selected node -> rename
   assert.deepEqual(
     computeClickRenameTargets([compA], new Set(), new Map(), {
       skipRenamed: true,
@@ -79,7 +146,6 @@ test('computeClickRenameTargets handles click-to-rename state transitions', () =
     { action: 'rename', target: compA }
   );
 
-  // 2. Empty selection or no new selection -> none
   assert.deepEqual(
     computeClickRenameTargets([], new Set(['a']), new Map(), {
       skipRenamed: true,
@@ -95,7 +161,6 @@ test('computeClickRenameTargets handles click-to-rename state transitions', () =
     { action: 'none' }
   );
 
-  // 3. Re-clicking already renamed node with skipRenamed: true vs false
   const renamedMap = new Map([['a', '1']]);
   assert.deepEqual(
     computeClickRenameTargets([compA], new Set(), renamedMap, {
@@ -112,7 +177,6 @@ test('computeClickRenameTargets handles click-to-rename state transitions', () =
     { action: 'rename', target: compA }
   );
 
-  // 4. Shift-clicking a 2nd node while 1st stays selected -> rename only the newly added node
   assert.deepEqual(
     computeClickRenameTargets([compA, compB], new Set(['a']), renamedMap, {
       skipRenamed: true,
@@ -121,7 +185,6 @@ test('computeClickRenameTargets handles click-to-rename state transitions', () =
     { action: 'rename', target: compB }
   );
 
-  // 5. Marquee selecting multiple new nodes at once -> multi-select guard
   assert.deepEqual(
     computeClickRenameTargets([compA, compB, frameC], new Set(), new Map(), {
       skipRenamed: true,
@@ -130,7 +193,6 @@ test('computeClickRenameTargets handles click-to-rename state transitions', () =
     { action: 'multi-select', count: 3 }
   );
 
-  // 6. onlyComponents filter
   assert.deepEqual(
     computeClickRenameTargets([frameC], new Set(), new Map(), {
       skipRenamed: true,
@@ -148,8 +210,6 @@ test('computeClickRenameTargets handles click-to-rename state transitions', () =
 });
 
 test('sortNodes sorts visual-row, visual-col, selection, and layer orders deterministically', () => {
-  // Staggered row 1 (y: 10, 18, 22 -> within 12px anchor tolerance of y=10)
-  // Row 2 (y: 100, 105)
   const n1 = { id: 'n1', absoluteBoundingBox: { x: 200, y: 10 } };
   const n2 = { id: 'n2', absoluteBoundingBox: { x: 20, y: 22 } };
   const n3 = { id: 'n3', absoluteBoundingBox: { x: 110, y: 18 } };
@@ -162,7 +222,6 @@ test('sortNodes sorts visual-row, visual-col, selection, and layer orders determ
     ['n2', 'n3', 'n1', 'n4', 'n5']
   );
 
-  // visual-col: col 1 (x=20, tolerance 12 -> x=20), col 2 (x=50), col 3 (x=110), col 4 (x=150), col 5 (x=200)
   const c1 = { id: 'c1', absoluteBoundingBox: { x: 10, y: 200 } };
   const c2 = { id: 'c2', absoluteBoundingBox: { x: 18, y: 20 } };
   const c3 = { id: 'c3', absoluteBoundingBox: { x: 120, y: 50 } };
@@ -172,19 +231,17 @@ test('sortNodes sorts visual-row, visual-col, selection, and layer orders determ
     ['c2', 'c1', 'c3']
   );
 
-  // selection order
   const selSorted = sortNodes([n1, n2, n3], 'selection', ['n3', 'n1', 'n2']);
   assert.deepEqual(
     selSorted.map((n) => n.id),
     ['n3', 'n1', 'n2']
   );
 
-  // layer-asc (top-to-bottom in Figma panel) vs layer-desc
   const root = { children: [] };
   const la = { id: 'la', parent: root };
   const lb = { id: 'lb', parent: root };
   const lc = { id: 'lc', parent: root };
-  root.children = [la, lb, lc]; // lc is top of Figma Layers panel
+  root.children = [la, lb, lc];
 
   assert.deepEqual(
     sortNodes([la, lb, lc], 'layer-asc').map((n) => n.id),
@@ -209,7 +266,7 @@ test('manifest.json is valid and has required Figma plugin fields', () => {
   assert.equal(manifest.documentAccess, 'dynamic-page');
 });
 
-test('ui.html script block compiles without syntax errors', () => {
+test('ui.html script block compiles and includes zh/en i18n with language toggle', () => {
   const uiPath = path.join(projectDir, 'ui.html');
   const html = fs.readFileSync(uiPath, 'utf8');
   const match = html.match(/<script>([\s\S]*?)<\/script>/i);
@@ -217,4 +274,8 @@ test('ui.html script block compiles without syntax errors', () => {
   assert.doesNotThrow(() => {
     new vm.Script(match[1], { filename: 'ui.html' });
   });
+  assert.ok(html.includes('toggle-lang'));
+  assert.ok(html.includes('zh: {'));
+  assert.ok(html.includes('en: {'));
+  assert.ok(fs.existsSync(path.join(projectDir, 'README.en.md')));
 });

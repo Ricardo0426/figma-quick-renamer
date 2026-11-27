@@ -12,7 +12,8 @@ var DEFAULT_CONFIG = {
   padLength: 0,
   skipRenamed: true,
   onlyComponents: false,
-  sortMode: 'visual-row'
+  sortMode: 'visual-row',
+  lang: 'zh'
 };
 
 var VALID_SORT_MODES = [
@@ -68,7 +69,8 @@ function sanitizeConfig(raw) {
       typeof src.onlyComponents === 'boolean'
         ? src.onlyComponents
         : DEFAULT_CONFIG.onlyComponents,
-    sortMode: sortMode
+    sortMode: sortMode,
+    lang: src.lang === 'en' ? 'en' : 'zh'
   };
 }
 
@@ -79,6 +81,85 @@ function formatName(index, config) {
   var absStr = String(Math.abs(n));
   var padded = cfg.padLength > 0 ? absStr.padStart(cfg.padLength, '0') : absStr;
   return cfg.prefix + (isNeg ? '-' + padded : padded) + cfg.suffix;
+}
+
+function formatNotice(lang, notice) {
+  if (!notice || typeof notice !== 'object' || !notice.key) {
+    return '';
+  }
+  var isEn = lang === 'en';
+  var p = notice.params && typeof notice.params === 'object' ? notice.params : {};
+
+  switch (notice.key) {
+    case 'ready':
+      return isEn
+        ? 'Ready: click your 1st layer to rename it to ' + p.name
+        : '就绪：点击第 1 个组件将命名为 ' + p.name;
+    case 'renamed':
+      return isEn
+        ? 'Renamed: "' + p.oldName + '" → "' + p.newName + '"'
+        : '已改名：「' + p.oldName + '」→「' + p.newName + '」';
+    case 'rename-error':
+      return isEn
+        ? 'Could not rename "' + p.oldName + '": ' + p.reason
+        : '无法修改「' + p.oldName + '」的名称：' + p.reason;
+    case 'skip-already-renamed':
+      return isEn
+        ? 'Skipped "' + p.name + '": already renamed to ' + p.existingName
+        : '已跳过「' + p.name + '」：本轮已改名为 ' + p.existingName;
+    case 'skip-filtered':
+      return isEn
+        ? 'Ignored non-component layer "' + p.name + '"'
+        : '已忽略非组件图层「' + p.name + '」';
+    case 'multi-select':
+      return isEn
+        ? 'Selected ' + p.count + ' layers — switch to Batch to rename all'
+        : '一次选中了 ' + p.count + ' 个图层，如需批量改名请切换到「批量改名」';
+    case 'mode-click':
+      return isEn ? 'Switched to Click-to-Rename mode' : '已切换到点选改名模式';
+    case 'mode-batch':
+      return isEn
+        ? 'Batch mode: select layers and click Rename'
+        : '已切换到批量改名模式，框选多个图层后点击执行';
+    case 'listen-on':
+      return isEn
+        ? 'Listening resumed: click any layer to rename'
+        : '已开启点选监听：点击组件即可自动改名';
+    case 'listen-off':
+      return isEn
+        ? 'Listening paused: clicking layers will not rename'
+        : '已暂停点选监听：现在点击图层不会改名';
+    case 'single-need-one':
+      return isEn ? 'Select exactly 1 layer to rename' : '请先只选中 1 个图层再执行单项改名';
+    case 'single-filtered':
+      return isEn
+        ? 'Blocked by "Components & instances only" filter'
+        : '当前开启了“仅改名组件 / 实例”，无法改名该图层';
+    case 'batch-empty':
+      return isEn ? 'No eligible layers selected' : '没有可改名的选中图层';
+    case 'batch-done':
+      return isEn
+        ? 'Batch renamed ' + p.count + (p.count === 1 ? ' layer' : ' layers')
+        : '已批量改名 ' + p.count + ' 个图层';
+    case 'batch-failed':
+      return isEn ? 'Failed to rename selected layers' : '未能修改选中图层的名称';
+    case 'undo-empty':
+      return isEn ? 'Nothing to undo' : '没有可撤回的操作';
+    case 'undo-done':
+      return isEn
+        ? 'Undid last rename (restored ' + p.count + ', next: ' + p.nextName + ')'
+        : '已撤回上一步（恢复 ' + p.count + ' 个图层，下一个序号为 ' + p.nextName + '）';
+    case 'undo-deleted':
+      return isEn
+        ? 'Counter reverted (original layer may have been deleted)'
+        : '已撤回序号计数（原图层可能已被删除）';
+    case 'reset-done':
+      return isEn ? 'Counter reset to ' + p.nextName : '已重置计数为 ' + p.nextName;
+    case 'lang-changed':
+      return isEn ? 'Switched interface language to English' : '已切换界面语言为简体中文';
+    default:
+      return '';
+  }
 }
 
 function isComponentLike(node) {
@@ -340,7 +421,8 @@ if (typeof figma !== 'undefined') {
     }),
     lastNotice: {
       type: 'info',
-      text: '就绪：点击第 1 个组件将命名为 ' + formatName(DEFAULT_CONFIG.start, DEFAULT_CONFIG)
+      key: 'ready',
+      params: { name: formatName(DEFAULT_CONFIG.start, DEFAULT_CONFIG) }
     }
   };
 
@@ -430,7 +512,10 @@ if (typeof figma !== 'undefined') {
         batchPreview: buildBatchPreview(eligible),
         historyCount: state.history.length,
         recentLog: state.recentLog.slice(0, 30),
-        lastNotice: state.lastNotice
+        lastNotice: {
+          type: state.lastNotice.type,
+          text: formatNotice(state.config.lang, state.lastNotice)
+        }
       }
     });
   }
@@ -475,7 +560,16 @@ if (typeof figma !== 'undefined') {
     } catch (err) {
       state.lastNotice = {
         type: 'warn',
-        text: '无法修改「' + oldName + '」的名称：' + (err && err.message ? err.message : '节点不可写')
+        key: 'rename-error',
+        params: {
+          oldName: oldName,
+          reason:
+            err && err.message
+              ? err.message
+              : state.config.lang === 'en'
+              ? 'Node is locked'
+              : '节点不可写'
+        }
       };
       return false;
     }
@@ -491,7 +585,8 @@ if (typeof figma !== 'undefined') {
     state.currentIndex = prevIndex + state.config.step;
     state.lastNotice = {
       type: 'success',
-      text: '已改名：「' + oldName + '」→「' + newName + '」'
+      key: 'renamed',
+      params: { oldName: oldName, newName: newName }
     };
     return true;
   }
@@ -509,7 +604,8 @@ if (typeof figma !== 'undefined') {
           state.currentIndex = state.config.start;
           state.lastNotice = {
             type: 'info',
-            text: '就绪：点击第 1 个组件将命名为 ' + formatName(state.currentIndex, state.config)
+            key: 'ready',
+            params: { name: formatName(state.currentIndex, state.config) }
           };
         }
       }
@@ -543,24 +639,20 @@ if (typeof figma !== 'undefined') {
       } else if (decision.action === 'skip-already-renamed') {
         state.lastNotice = {
           type: 'warn',
-          text:
-            '已跳过「' +
-            decision.node.name +
-            '」：本轮已改名为 ' +
-            decision.existingName
+          key: 'skip-already-renamed',
+          params: { name: decision.node.name, existingName: decision.existingName }
         };
       } else if (decision.action === 'skip-filtered') {
         state.lastNotice = {
           type: 'info',
-          text: '已忽略非组件图层「' + decision.node.name + '」'
+          key: 'skip-filtered',
+          params: { name: decision.node.name }
         };
       } else if (decision.action === 'multi-select') {
         state.lastNotice = {
           type: 'info',
-          text:
-            '一次选中了 ' +
-            decision.count +
-            ' 个图层，如需批量改名请切换到「批量改名」'
+          key: 'multi-select',
+          params: { count: decision.count }
         };
       }
     }
@@ -580,6 +672,22 @@ if (typeof figma !== 'undefined') {
 
     if (msg.type === 'ui-ready') {
       await ensureSettingsLoaded();
+      sendState();
+      return;
+    }
+
+    if (msg.type === 'toggle-lang') {
+      state.config = sanitizeConfig(
+        Object.assign({}, state.config, {
+          lang: state.config.lang === 'en' ? 'zh' : 'en'
+        })
+      );
+      state.lastNotice = {
+        type: 'info',
+        key: 'lang-changed',
+        params: {}
+      };
+      await saveSettings();
       sendState();
       return;
     }
@@ -604,10 +712,8 @@ if (typeof figma !== 'undefined') {
       );
       state.lastNotice = {
         type: 'info',
-        text:
-          state.mode === 'click'
-            ? '已切换到点选改名模式'
-            : '已切换到批量改名模式，框选多个图层后点击执行'
+        key: state.mode === 'click' ? 'mode-click' : 'mode-batch',
+        params: {}
       };
       sendState();
       return;
@@ -622,9 +728,8 @@ if (typeof figma !== 'undefined') {
       );
       state.lastNotice = {
         type: 'info',
-        text: state.listening
-          ? '已开启点选监听：点击组件即可自动改名'
-          : '已暂停点选监听：现在点击图层不会改名'
+        key: state.listening ? 'listen-on' : 'listen-off',
+        params: {}
       };
       sendState();
       return;
@@ -648,7 +753,8 @@ if (typeof figma !== 'undefined') {
       if (selection.length !== 1) {
         state.lastNotice = {
           type: 'warn',
-          text: '请先只选中 1 个图层再执行单项改名'
+          key: 'single-need-one',
+          params: {}
         };
         sendState();
         return;
@@ -657,7 +763,8 @@ if (typeof figma !== 'undefined') {
       if (state.config.onlyComponents && !isComponentLike(node)) {
         state.lastNotice = {
           type: 'warn',
-          text: '当前开启了“仅改名组件 / 实例”，无法改名该图层'
+          key: 'single-filtered',
+          params: {}
         };
         sendState();
         return;
@@ -673,7 +780,8 @@ if (typeof figma !== 'undefined') {
       if (batchSelection.length === 0) {
         state.lastNotice = {
           type: 'warn',
-          text: '没有可改名的选中图层'
+          key: 'batch-empty',
+          params: {}
         };
         sendState();
         return;
@@ -712,13 +820,15 @@ if (typeof figma !== 'undefined') {
         state.currentIndex = nextIdx;
         state.lastNotice = {
           type: 'success',
-          text: '已批量改名 ' + entries.length + ' 个图层'
+          key: 'batch-done',
+          params: { count: entries.length }
         };
-        figma.notify('已批量改名 ' + entries.length + ' 个图层');
+        figma.notify(formatNotice(state.config.lang, state.lastNotice));
       } else {
         state.lastNotice = {
           type: 'warn',
-          text: '未能修改选中图层的名称'
+          key: 'batch-failed',
+          params: {}
         };
       }
       sendState();
@@ -729,7 +839,8 @@ if (typeof figma !== 'undefined') {
       if (state.history.length === 0) {
         state.lastNotice = {
           type: 'info',
-          text: '没有可撤回的操作'
+          key: 'undo-empty',
+          params: {}
         };
         sendState();
         return;
@@ -759,12 +870,22 @@ if (typeof figma !== 'undefined') {
         state.recentLog = [];
       }
 
-      var undoMsg =
+      state.lastNotice =
         restoredCount > 0
-          ? '已撤回上一步（恢复 ' + restoredCount + ' 个图层，下一个序号为 ' + formatName(state.currentIndex, state.config) + '）'
-          : '已撤回序号计数（原图层可能已被删除）';
-      state.lastNotice = { type: 'info', text: undoMsg };
-      figma.notify('已撤回上一步改名');
+          ? {
+              type: 'info',
+              key: 'undo-done',
+              params: {
+                count: restoredCount,
+                nextName: formatName(state.currentIndex, state.config)
+              }
+            }
+          : {
+              type: 'info',
+              key: 'undo-deleted',
+              params: {}
+            };
+      figma.notify(state.config.lang === 'en' ? 'Undid last rename' : '已撤回上一步改名');
       sendState();
       return;
     }
@@ -781,7 +902,8 @@ if (typeof figma !== 'undefined') {
       );
       state.lastNotice = {
         type: 'info',
-        text: '已重置计数为 ' + formatName(state.currentIndex, state.config)
+        key: 'reset-done',
+        params: { nextName: formatName(state.currentIndex, state.config) }
       };
       sendState();
     }
@@ -795,6 +917,7 @@ if (typeof module !== 'undefined' && module.exports) {
     VALID_SORT_MODES: VALID_SORT_MODES,
     sanitizeConfig: sanitizeConfig,
     formatName: formatName,
+    formatNotice: formatNotice,
     isComponentLike: isComponentLike,
     getNodeCoords: getNodeCoords,
     getLayerIndexPath: getLayerIndexPath,

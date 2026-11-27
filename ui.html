@@ -41,8 +41,15 @@
       gap: 10px;
     }
 
-    /* Mode Tabs */
+    /* Top Bar (Mode Tabs + Language Toggle) */
+    .top-bar {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+
     .tabs {
+      flex: 1;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 4px;
@@ -50,6 +57,25 @@
       border-radius: var(--radius);
       background: var(--bg-secondary);
       border: 1px solid var(--border);
+    }
+
+    .lang-btn {
+      appearance: none;
+      min-width: 44px;
+      padding: 0 8px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    .lang-btn:hover {
+      background: var(--bg-hover);
     }
 
     .tab-btn {
@@ -405,16 +431,19 @@
 </head>
 <body>
   <div class="stack">
-    <!-- Mode Tabs -->
-    <div class="tabs" role="tablist">
-      <button id="tab-click" class="tab-btn active" type="button">点选改名</button>
-      <button id="tab-batch" class="tab-btn" type="button">批量改名</button>
+    <!-- Top Bar: Mode Tabs + Language Toggle -->
+    <div class="top-bar">
+      <div class="tabs" role="tablist">
+        <button id="tab-click" class="tab-btn active" type="button">点选改名</button>
+        <button id="tab-batch" class="tab-btn" type="button">批量改名</button>
+      </div>
+      <button id="btn-lang" class="lang-btn" type="button" title="Switch to English">EN</button>
     </div>
 
     <!-- Hero Preview Card -->
     <div class="card">
       <div class="hero-top">
-        <span class="hero-label">下一个名称</span>
+        <span id="label-next-name" class="hero-label">下一个名称</span>
         <span id="selection-summary" class="hero-label">已选 0 项</span>
       </div>
 
@@ -441,34 +470,34 @@
 
     <!-- Naming Rules -->
     <div class="card">
-      <div class="section-title">命名规则</div>
+      <div id="title-rules" class="section-title">命名规则</div>
       <div class="form-grid-2">
         <div class="field">
-          <label for="input-prefix">前缀</label>
+          <label id="label-prefix" for="input-prefix">前缀</label>
           <input id="input-prefix" class="input" type="text" placeholder="如 Item-" />
         </div>
         <div class="field">
-          <label for="input-suffix">后缀</label>
+          <label id="label-suffix" for="input-suffix">后缀</label>
           <input id="input-suffix" class="input" type="text" placeholder="如 _active" />
         </div>
       </div>
 
       <div class="form-grid-3">
         <div class="field">
-          <label for="input-start">起始</label>
+          <label id="label-start" for="input-start">起始</label>
           <input id="input-start" class="input" type="number" step="1" value="1" />
         </div>
         <div class="field">
-          <label for="input-step">步长</label>
+          <label id="label-step" for="input-step">步长</label>
           <input id="input-step" class="input" type="number" step="1" value="1" />
         </div>
         <div class="field">
-          <label for="select-pad">补零</label>
+          <label id="label-pad" for="select-pad">补零</label>
           <select id="select-pad" class="select">
-            <option value="0">不补零</option>
-            <option value="2">2位 (01)</option>
-            <option value="3">3位 (001)</option>
-            <option value="4">4位 (0001)</option>
+            <option id="opt-pad-0" value="0">不补零</option>
+            <option id="opt-pad-2" value="2">2位 (01)</option>
+            <option id="opt-pad-3" value="3">3位 (001)</option>
+            <option id="opt-pad-4" value="4">4位 (0001)</option>
           </select>
         </div>
       </div>
@@ -476,26 +505,26 @@
       <div class="checkbox-list">
         <label id="wrap-skip-renamed" class="checkbox-row">
           <input id="check-skip-renamed" type="checkbox" checked />
-          <span>跳过本轮已改名图层（防重复覆盖）</span>
+          <span id="label-skip-renamed">跳过本轮已改名图层（防重复覆盖）</span>
         </label>
         <label class="checkbox-row">
           <input id="check-only-components" type="checkbox" />
-          <span>仅改名组件 / 实例（忽略普通形状）</span>
+          <span id="label-only-components">仅改名组件 / 实例（忽略普通形状）</span>
         </label>
       </div>
     </div>
 
     <!-- Batch Mode Panel -->
     <div id="batch-panel" class="card hidden">
-      <div class="section-title">批量改名排序</div>
+      <div id="title-batch" class="section-title">批量改名排序</div>
       <div class="field">
-        <label for="select-sort">排序方式</label>
+        <label id="label-sort" for="select-sort">排序方式</label>
         <select id="select-sort" class="select">
-          <option value="visual-row">从左到右・从上到下</option>
-          <option value="visual-col">从上到下・从左到右</option>
-          <option value="selection">按点选顺序</option>
-          <option value="layer-asc">按图层面板顺序 (上→下)</option>
-          <option value="layer-desc">按图层面板顺序 (下→上)</option>
+          <option id="opt-sort-row" value="visual-row">从左到右・从上到下</option>
+          <option id="opt-sort-col" value="visual-col">从上到下・从左到右</option>
+          <option id="opt-sort-sel" value="selection">按点选顺序</option>
+          <option id="opt-sort-asc" value="layer-asc">按图层面板顺序 (上→下)</option>
+          <option id="opt-sort-desc" value="layer-desc">按图层面板顺序 (下→上)</option>
         </select>
       </div>
 
@@ -520,7 +549,7 @@
     <!-- Recent History -->
     <div class="history-box">
       <div class="history-header">
-        <span>最近改名记录</span>
+        <span id="title-history">最近改名记录</span>
         <span id="history-count">0 条</span>
       </div>
       <div id="history-list" class="history-list">
@@ -531,9 +560,132 @@
 
   <script>
     (function () {
+      var I18N = {
+        zh: {
+          htmlLang: 'zh-CN',
+          docTitle: 'Figma 快速序号改名',
+          langBtn: 'EN',
+          langTitle: 'Switch to English',
+          tabClick: '点选改名',
+          tabBatch: '批量改名',
+          nextName: '下一个名称',
+          decTitle: '序号减 1',
+          incTitle: '序号加 1',
+          listenActive: '监听中 · 点击组件即改名',
+          listenPaused: '已暂停 · 点击不改名',
+          pauseBtn: '暂停监听',
+          resumeBtn: '开始监听',
+          rulesTitle: '命名规则',
+          prefix: '前缀',
+          prefixPh: '如 Item-',
+          suffix: '后缀',
+          suffixPh: '如 _active',
+          start: '起始',
+          step: '步长',
+          pad: '补零',
+          pad0: '不补零',
+          pad2: '2位 (01)',
+          pad3: '3位 (001)',
+          pad4: '4位 (0001)',
+          skipRenamed: '跳过本轮已改名图层（防重复覆盖）',
+          onlyComponents: '仅改名组件 / 实例（忽略普通形状）',
+          batchTitle: '批量改名排序',
+          sortLabel: '排序方式',
+          sortRow: '从左到右・从上到下',
+          sortCol: '从上到下・从左到右',
+          sortSel: '按点选顺序',
+          sortAsc: '按图层面板顺序 (上→下)',
+          sortDesc: '按图层面板顺序 (下→上)',
+          batchEmpty: '请在画布中框选多个组件或图层',
+          batchEmptyFiltered: '当前选中项中没有符合条件的组件 / 实例',
+          undoBtn: '撤回上一步',
+          resetBtn: '重置计数',
+          historyTitle: '最近改名记录',
+          historyEmpty: '暂无改名记录',
+          selSummary: function (total, eligible, filtered) {
+            return filtered && total !== eligible
+              ? '已选 ' + total + '（符合 ' + eligible + '）'
+              : '已选 ' + total + ' 项';
+          },
+          renameSingle: function (oldName, nextName) {
+            return '改名当前选中项 (' + oldName + ' → ' + nextName + ')';
+          },
+          batchMore: function (count) {
+            return '还有 ' + count + ' 项未展开…';
+          },
+          batchBtn: function (count) {
+            return '立即批量改名 (' + count + ')';
+          },
+          historyCount: function (count) {
+            return count + ' 条';
+          }
+        },
+        en: {
+          htmlLang: 'en',
+          docTitle: 'Figma Quick Renamer',
+          langBtn: '中文',
+          langTitle: '切换为简体中文',
+          tabClick: 'Click',
+          tabBatch: 'Batch',
+          nextName: 'Next Name',
+          decTitle: 'Decrease by 1',
+          incTitle: 'Increase by 1',
+          listenActive: 'Listening · Click layer to rename',
+          listenPaused: 'Paused · Clicks ignored',
+          pauseBtn: 'Pause',
+          resumeBtn: 'Resume',
+          rulesTitle: 'Naming Rules',
+          prefix: 'Prefix',
+          prefixPh: 'e.g. Item-',
+          suffix: 'Suffix',
+          suffixPh: 'e.g. _active',
+          start: 'Start',
+          step: 'Step',
+          pad: 'Pad',
+          pad0: 'None',
+          pad2: '2 digits (01)',
+          pad3: '3 digits (001)',
+          pad4: '4 digits (0001)',
+          skipRenamed: 'Skip already renamed layers this session',
+          onlyComponents: 'Components & instances only',
+          batchTitle: 'Batch Ordering',
+          sortLabel: 'Sort by',
+          sortRow: 'Left to right, top to bottom',
+          sortCol: 'Top to bottom, left to right',
+          sortSel: 'Selection order',
+          sortAsc: 'Layers panel (top → bottom)',
+          sortDesc: 'Layers panel (bottom → top)',
+          batchEmpty: 'Select multiple layers on canvas',
+          batchEmptyFiltered: 'No eligible components or instances selected',
+          undoBtn: 'Undo Last',
+          resetBtn: 'Reset Counter',
+          historyTitle: 'Recent Renames',
+          historyEmpty: 'No renames yet',
+          selSummary: function (total, eligible, filtered) {
+            return filtered && total !== eligible
+              ? total + ' selected (' + eligible + ' match)'
+              : total + ' selected';
+          },
+          renameSingle: function (oldName, nextName) {
+            return 'Rename Selected (' + oldName + ' → ' + nextName + ')';
+          },
+          batchMore: function (count) {
+            return '+ ' + count + ' more…';
+          },
+          batchBtn: function (count) {
+            return 'Batch Rename (' + count + ')';
+          },
+          historyCount: function (count) {
+            return count === 1 ? '1 item' : count + ' items';
+          }
+        }
+      };
+
       var els = {
         tabClick: document.getElementById('tab-click'),
         tabBatch: document.getElementById('tab-batch'),
+        btnLang: document.getElementById('btn-lang'),
+        labelNextName: document.getElementById('label-next-name'),
         selectionSummary: document.getElementById('selection-summary'),
         nextPreview: document.getElementById('next-preview'),
         btnDec: document.getElementById('btn-dec'),
@@ -543,21 +695,41 @@
         listenText: document.getElementById('listen-text'),
         btnToggleListen: document.getElementById('btn-toggle-listen'),
         btnRenameSingle: document.getElementById('btn-rename-single'),
+        titleRules: document.getElementById('title-rules'),
+        labelPrefix: document.getElementById('label-prefix'),
         inputPrefix: document.getElementById('input-prefix'),
+        labelSuffix: document.getElementById('label-suffix'),
         inputSuffix: document.getElementById('input-suffix'),
+        labelStart: document.getElementById('label-start'),
         inputStart: document.getElementById('input-start'),
+        labelStep: document.getElementById('label-step'),
         inputStep: document.getElementById('input-step'),
+        labelPad: document.getElementById('label-pad'),
         selectPad: document.getElementById('select-pad'),
+        optPad0: document.getElementById('opt-pad-0'),
+        optPad2: document.getElementById('opt-pad-2'),
+        optPad3: document.getElementById('opt-pad-3'),
+        optPad4: document.getElementById('opt-pad-4'),
         wrapSkipRenamed: document.getElementById('wrap-skip-renamed'),
         checkSkipRenamed: document.getElementById('check-skip-renamed'),
+        labelSkipRenamed: document.getElementById('label-skip-renamed'),
         checkOnlyComponents: document.getElementById('check-only-components'),
+        labelOnlyComponents: document.getElementById('label-only-components'),
         batchPanel: document.getElementById('batch-panel'),
+        titleBatch: document.getElementById('title-batch'),
+        labelSort: document.getElementById('label-sort'),
         selectSort: document.getElementById('select-sort'),
+        optSortRow: document.getElementById('opt-sort-row'),
+        optSortCol: document.getElementById('opt-sort-col'),
+        optSortSel: document.getElementById('opt-sort-sel'),
+        optSortAsc: document.getElementById('opt-sort-asc'),
+        optSortDesc: document.getElementById('opt-sort-desc'),
         batchPreviewList: document.getElementById('batch-preview-list'),
         btnBatchRun: document.getElementById('btn-batch-run'),
         noticeBanner: document.getElementById('notice-banner'),
         btnUndo: document.getElementById('btn-undo'),
         btnReset: document.getElementById('btn-reset'),
+        titleHistory: document.getElementById('title-history'),
         historyCount: document.getElementById('history-count'),
         historyList: document.getElementById('history-list')
       };
@@ -616,7 +788,48 @@
         return row;
       }
 
+      function applyLanguage(lang) {
+        var t = I18N[lang === 'en' ? 'en' : 'zh'];
+        document.documentElement.lang = t.htmlLang;
+        document.title = t.docTitle;
+        els.btnLang.textContent = t.langBtn;
+        els.btnLang.title = t.langTitle;
+        els.tabClick.textContent = t.tabClick;
+        els.tabBatch.textContent = t.tabBatch;
+        els.labelNextName.textContent = t.nextName;
+        els.btnDec.title = t.decTitle;
+        els.btnInc.title = t.incTitle;
+        els.titleRules.textContent = t.rulesTitle;
+        els.labelPrefix.textContent = t.prefix;
+        els.inputPrefix.placeholder = t.prefixPh;
+        els.labelSuffix.textContent = t.suffix;
+        els.inputSuffix.placeholder = t.suffixPh;
+        els.labelStart.textContent = t.start;
+        els.labelStep.textContent = t.step;
+        els.labelPad.textContent = t.pad;
+        els.optPad0.textContent = t.pad0;
+        els.optPad2.textContent = t.pad2;
+        els.optPad3.textContent = t.pad3;
+        els.optPad4.textContent = t.pad4;
+        els.labelSkipRenamed.textContent = t.skipRenamed;
+        els.labelOnlyComponents.textContent = t.onlyComponents;
+        els.titleBatch.textContent = t.batchTitle;
+        els.labelSort.textContent = t.sortLabel;
+        els.optSortRow.textContent = t.sortRow;
+        els.optSortCol.textContent = t.sortCol;
+        els.optSortSel.textContent = t.sortSel;
+        els.optSortAsc.textContent = t.sortAsc;
+        els.optSortDesc.textContent = t.sortDesc;
+        els.btnUndo.textContent = t.undoBtn;
+        els.btnReset.textContent = t.resetBtn;
+        els.titleHistory.textContent = t.historyTitle;
+        return t;
+      }
+
       function renderState(s) {
+        var lang = s.config && s.config.lang === 'en' ? 'en' : 'zh';
+        var t = applyLanguage(lang);
+
         var isClick = s.mode === 'click';
         els.tabClick.classList.toggle('active', isClick);
         els.tabBatch.classList.toggle('active', !isClick);
@@ -625,16 +838,15 @@
         els.batchPanel.classList.toggle('hidden', isClick);
 
         els.nextPreview.textContent = s.nextPreview;
-        els.selectionSummary.textContent =
-          s.config.onlyComponents && s.selectedCount !== s.eligibleCount
-            ? '已选 ' + s.selectedCount + '（符合 ' + s.eligibleCount + '）'
-            : '已选 ' + s.selectedCount + ' 项';
+        els.selectionSummary.textContent = t.selSummary(
+          s.selectedCount,
+          s.eligibleCount,
+          Boolean(s.config && s.config.onlyComponents)
+        );
 
         els.listenDot.classList.toggle('active', Boolean(s.listening));
-        els.listenText.textContent = s.listening
-          ? '监听中 · 点击组件即改名'
-          : '已暂停 · 点击不改名';
-        els.btnToggleListen.textContent = s.listening ? '暂停监听' : '开始监听';
+        els.listenText.textContent = s.listening ? t.listenActive : t.listenPaused;
+        els.btnToggleListen.textContent = s.listening ? t.pauseBtn : t.resumeBtn;
 
         // Contextual single-node quick rename button in Click Mode
         var showQuickSingle =
@@ -644,8 +856,10 @@
           !s.singleAlreadyRenamed;
         if (showQuickSingle) {
           els.btnRenameSingle.classList.remove('hidden');
-          els.btnRenameSingle.textContent =
-            '改名当前选中项 (' + s.singleSelectedNode.name + ' → ' + s.nextPreview + ')';
+          els.btnRenameSingle.textContent = t.renameSingle(
+            s.singleSelectedNode.name,
+            s.nextPreview
+          );
         } else {
           els.btnRenameSingle.classList.add('hidden');
         }
@@ -672,8 +886,7 @@
           if (s.eligibleCount > s.batchPreview.length) {
             var more = document.createElement('div');
             more.className = 'muted-empty';
-            more.textContent =
-              '还有 ' + (s.eligibleCount - s.batchPreview.length) + ' 项未展开…';
+            more.textContent = t.batchMore(s.eligibleCount - s.batchPreview.length);
             els.batchPreviewList.appendChild(more);
           }
         } else {
@@ -681,13 +894,13 @@
           emptyBatch.className = 'muted-empty';
           emptyBatch.textContent =
             s.selectedCount > 0 && s.eligibleCount === 0
-              ? '当前选中项中没有符合条件的组件 / 实例'
-              : '请在画布中框选多个组件或图层';
+              ? t.batchEmptyFiltered
+              : t.batchEmpty;
           els.batchPreviewList.appendChild(emptyBatch);
         }
 
         els.btnBatchRun.disabled = s.eligibleCount === 0;
-        els.btnBatchRun.textContent = '立即批量改名 (' + s.eligibleCount + ')';
+        els.btnBatchRun.textContent = t.batchBtn(s.eligibleCount);
 
         // Notice banner
         els.noticeBanner.className = 'notice';
@@ -702,11 +915,11 @@
         // Recent log
         els.historyList.innerHTML = '';
         var logs = Array.isArray(s.recentLog) ? s.recentLog : [];
-        els.historyCount.textContent = logs.length + ' 条';
+        els.historyCount.textContent = t.historyCount(logs.length);
         if (logs.length === 0) {
           var emptyLog = document.createElement('div');
           emptyLog.className = 'muted-empty';
-          emptyLog.textContent = '暂无改名记录';
+          emptyLog.textContent = t.historyEmpty;
           els.historyList.appendChild(emptyLog);
         } else {
           for (var j = 0; j < logs.length; j += 1) {
@@ -723,6 +936,9 @@
       });
       els.tabBatch.addEventListener('click', function () {
         post('set-mode', { mode: 'batch' });
+      });
+      els.btnLang.addEventListener('click', function () {
+        post('toggle-lang');
       });
       els.btnDec.addEventListener('click', function () {
         post('step-current-index', { delta: -1 });
